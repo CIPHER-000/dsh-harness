@@ -46,7 +46,7 @@ foreach ($prof in 'web', 'headless') {
 
 # --- custom browser UI bundles ----------------------------------------------
 $uiSrc = Join-Path $DshHome 'profiles\node_modules'
-foreach ($n in 'dsh-agent-team-dashboard', 'dsh-code-workspace-ui', 'dsh-voice-input-ui') {
+foreach ($n in 'dsh-agent-team-dashboard', 'dsh-code-workspace-ui', 'dsh-voice-input-ui', 'dsh-turn-beep-ui') {
   $from = Join-Path $uiSrc $n
   if (Test-Path $from) { Copy-Item $from "$repo\local-ui-packages\$n" -Recurse -Force }
 }

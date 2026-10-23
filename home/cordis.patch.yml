@@ -351,3 +351,19 @@
     - id: voice-input-ui
       name: 'dsh-voice-input-ui'
 
+    # ── Turn-completion beep ─────────────────────────────────────────────────
+    # A small two-note chime when an agent turn finishes while you are looking
+    # at another window — you hear the agent is done without checking back.
+    #
+    # Browser-only: one invisible session-scoped watcher in
+    # `conversation.composer.dock` (additive list slot, renders null) observes
+    # the live Chat snapshot's `running` flag and chimes on a true→false
+    # transition — but only when `document.hidden || !document.hasFocus()`, so
+    # it never chirps while you watch. Audio unlocks on the first pointer or
+    # keyboard gesture; a fresh page load never beeps for historical turns.
+    #
+    # Source: C:\Users\USER\.dsh\profiles\node_modules\dsh-turn-beep-ui\
+    # Debug hook: window.__dshTurnBeep = { play, shouldAlert, state }
+    - id: turn-beep-ui
+      name: 'dsh-turn-beep-ui'
+

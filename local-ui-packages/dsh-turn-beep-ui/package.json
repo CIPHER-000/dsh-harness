@@ -1,0 +1,26 @@
+{
+  "name": "dsh-turn-beep-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn-completion beep: a small two-note chime when an agent turn finishes and the GUI is not the window you are looking at, so you know the task is done without checking back.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime"
+      ],
+      "platform": "web"
+    }
+  },
+  "license": "MIT"
+}
