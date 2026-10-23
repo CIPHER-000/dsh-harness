@@ -1,0 +1,20 @@
+# Verification overlay for the ctx.authorization integration.
+#
+# This deployment does not mount `@deepseek-ai/dsh-authorization`, so the broker's
+# flow registration and its `cacheFromFlow` caller have never executed. This
+# overlay mounts the real service (for this throwaway run only) so that branch can
+# be exercised against the real seam rather than reasoned about.
+#
+# Mounting it also activates `dsh-llm-pi-ai`'s own `ctx.inject(['authorization'])`
+# login flows, which is expected and harmless here: no pi-ai routes are configured,
+# so no login is offered.
+#
+#   node <dsh>/lib/bin.js --profile headless --patch <this file> \
+#     "Call credential_broker_selfverify_authorization once, then reply with OK"
+
+- insert:
+    - id: authorization
+      name: '@deepseek-ai/dsh-authorization'
+
+    - id: credential-broker-authorization-verify
+      name: 'file:///C:/Users/USER/.dsh/plugins/credential-broker/tools/host-verify-authorization.js'

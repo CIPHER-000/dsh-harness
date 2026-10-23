@@ -1,0 +1,38 @@
+# Verification overlay for the APPROVAL and AUDIT paths.
+#
+# Applied with an explicit --patch, never from the home layer. It does two things
+# a real session must not do, both scoped to this throwaway run:
+#
+#   1. It registers a MACHINE answerer for `approval/request` (narrowly: only
+#      `credential_request`). That is how the ACP bridge answers its own sessions,
+#      and it must never be mounted in a real session — a machine approving its own
+#      credential request is precisely what the approval seam exists to prevent.
+#   2. It restates the `permission` row so every preset maps to `approval: ask`.
+#      This deployment's `$DSH_HOME/settings.yaml` pins
+#      `permission.defaultPreset: danger-full-access`, whose approval stance is
+#      `never`; a session preset writes an `approval/policy` override that outranks
+#      the approval row's own config, so nothing weaker than restating the preset
+#      reaches the affirmative path. The user's settings document is NOT touched.
+#
+#   node <dsh>/lib/bin.js --profile headless --patch <this file> \
+#     "Call credential_broker_selfverify_approval once, then reply with OK"
+#
+# Then read the session log this run wrote, under
+# $DSH_HOME/sessions/--C-Users-USER-chessrun--/<session>/session.jsonl.zstd
+
+- id: permission
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: ask
+
+- insert:
+    - id: credential-broker-approval-verify
+      name: 'file:///C:/Users/USER/.dsh/plugins/credential-broker/tools/host-verify-approval.js'

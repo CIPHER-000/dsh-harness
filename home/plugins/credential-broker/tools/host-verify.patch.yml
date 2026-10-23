@@ -1,0 +1,13 @@
+# Verification overlay for the credential broker.
+#
+# Applied with an explicit --patch, never from the home layer: this row runs a
+# self-test at activation, writes one probe record, and deletes it. It must not be
+# part of any normal session's composition.
+#
+#   node <dsh>/lib/bin.js --profile headless --patch <this file> "Say OK"
+#
+# The home layer's real `credential-broker` row is mounted by the same run, so the
+# same boot also proves the plugin applies in a real host process.
+- insert:
+    - id: credential-broker-host-verify
+      name: 'file:///C:/Users/USER/.dsh/plugins/credential-broker/tools/host-verify.js'

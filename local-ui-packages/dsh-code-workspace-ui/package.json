@@ -1,0 +1,26 @@
+{
+  "name": "dsh-code-workspace-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Workspace view for the DSH dashboard: file tree, tabs, syntax-highlighted code, editable buffers with conflict-safe saves, diffs, agent activity and command/test output.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime"
+      ],
+      "platform": "web"
+    }
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "dsh-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-use tools for the DeepSeek Harness: drive a real Chrome over CDP so the agent can open pages, see them, click, type and read the console.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cdp": "./lib/cdp.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

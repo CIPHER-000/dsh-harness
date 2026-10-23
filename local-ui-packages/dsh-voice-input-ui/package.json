@@ -1,0 +1,26 @@
+{
+  "name": "dsh-voice-input-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dictate into the DSH composer: a microphone control in the composer tool row that writes recognised speech into the draft via the input actions, with live interim text and graceful failure when no microphone or speech service is available.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime"
+      ],
+      "platform": "web"
+    }
+  },
+  "license": "MIT"
+}

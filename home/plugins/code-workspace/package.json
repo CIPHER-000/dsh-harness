@@ -1,0 +1,17 @@
+{
+  "name": "dsh-code-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Live coding workspace for the DSH dashboard: workspace-jailed file API, version-guarded saves, baseline diffs, agent activity and command/test output, all served over the existing web server.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./files": "./files.js",
+    "./diff": "./diff.js",
+    "./activity": "./activity.js"
+  },
+  "scripts": {
+    "test": "node --test test/workspace.test.mjs"
+  }
+}

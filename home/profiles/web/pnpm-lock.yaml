@@ -1,0 +1,23 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      dsh-opencode-session:
+        specifier: ^0.1.0
+        version: 0.1.0
+
+packages:
+
+  dsh-opencode-session@0.1.0:
+    resolution: {integrity: sha512-VkJWXcw8jr3CCEuvnZnUu4Qhq8WIAQxwbZICZJxkRGdFN48jhpf14SydD5M3ZxFH44osGlgaSW+nRI4PN4CGCA==}
+    engines: {node: '>=20'}
+
+snapshots:
+
+  dsh-opencode-session@0.1.0: {}

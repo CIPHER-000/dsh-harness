@@ -1,0 +1,16 @@
+# Defense-in-depth: never commit live secrets or runtime data.
+# (The sync script already excludes/redacts these; this file is a second guard.)
+
+.credentials.yaml
+credentials.yaml
+.anonymous-user-id
+sessions/
+attachments/
+browser-profile/
+backups/
+storages/
+rea-source/
+llm-deepseek/
+*.log
+node_modules/
+*.bak

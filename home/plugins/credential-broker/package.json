@@ -1,0 +1,15 @@
+{
+  "name": "dsh-credential-broker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Credential brokering and OAuth device flow for DSH: a sanctioned, scoped, revocable way for a human to hand one agent a third-party credential without the value entering the transcript.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "test": "node --test test/broker.test.mjs test/plugin.test.mjs test/device-flow.integration.test.mjs",
+    "verify:provider": "node tools/verify-provider.mjs github"
+  }
+}

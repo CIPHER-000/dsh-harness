@@ -1,0 +1,21 @@
+{
+  "name": "dsh-agent-team",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Manager/Worker multi-agent orchestration for DSH: a Boss Agent in the main chat, role-specialized real sub-agents, a durable task dependency graph, bounded context isolation, file-ownership conflict detection, and a live dashboard.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./graph": "./graph.js",
+    "./roles": "./roles.js",
+    "./context": "./context.js",
+    "./engine": "./engine.js",
+    "./store": "./store.js",
+    "./workspace": "./workspace.js",
+    "./git": "./git.js"
+  },
+  "scripts": {
+    "test": "node --test test/orchestration.test.mjs"
+  }
+}

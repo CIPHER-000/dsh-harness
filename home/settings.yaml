@@ -1,0 +1,117 @@
+ui-onboarding:
+  welcomeNoticeVersion: 2026-08-13.1
+
+# Local DeepSeek-R1 Distill Qwen 7B GGUF served by llama.cpp.
+llm-pi-ai:
+  providers:
+    local-deepseek:
+      displayName: DeepSeek R1 Distill Qwen 7B (local GGUF)
+      apiKeyEnv: LOCAL_DEEPSEEK_API_KEY
+      api: openai-completions
+      baseURL: http://127.0.0.1:8081/v1
+      reasoning: off
+      timeoutMs: 600000
+      streamIdleTimeoutMs: 600000
+      compat:
+        supportsDeveloperRole: false
+        supportsStore: false
+        supportsReasoningEffort: false
+        thinkingFormat: qwen-chat-template
+        maxTokensField: max_tokens
+      models:
+        - id: deepseek-r1-distill-qwen-7b-q3_k_m
+          name: DeepSeek R1 Distill Qwen 7B Q3_K_M
+          contextWindow: 8192
+          maxTokens: 2048
+
+    openrouter:
+      apiKeyEnv: OPENROUTER_API_KEY
+
+    opencode-go:
+      displayName: OpenCode Go
+      apiKeyEnv: OPENCODE_GO_API_KEY
+      api: openai-completions
+      baseURL: https://opencode.ai/zen/go/v1
+      # [chessrun context fix 2026-09-05] OpenCode Go's upstream rejects request
+      # bodies over 4.5 MiB. Cap the accumulated base64 image payload per request
+      # (oldest images offload to text deterministically) and the per-image encoded
+      # size, so inline screenshots can never push a request past the gateway limit.
+      maxRequestImageBytes: 1310720
+      requestImageMaxBytes: 786432
+      # Verified 2026-09-13 against the live gateway: it rejects the OpenAI
+      # `developer` role ("unknown variant `developer`"), so an agent's system
+      # prompt must ride the `system` role instead — without this switch every
+      # agent request 400s. Every other OpenAI-shaped field (max_tokens and
+      # max_completion_tokens, store, temperature, parallel_tool_calls) is
+      # accepted, so no further compat switches are needed.
+      compat:
+        supportsDeveloperRole: false
+      # Deliberately NO static x-opencode-session header here: the installed
+      # dsh-opencode-session bundle injects it per conversation (stable id, warm
+      # prompt cache), and a value configured here would win over the plugin's.
+      models:
+        - id: deepseek-v4.1-flash
+          name: DeepSeek V4.1 Flash
+          contextWindow: 1000000
+          maxTokens: 131072
+          # Verified 2026-09-13: a 64x64 solid-red PNG sent as an OpenAI
+          # image_url content part was read correctly ("Red"; 226 prompt tokens
+          # with the image vs 37 text-only). Native vision, no proxy shim.
+          input: [ text, image ]
+          # Wire spellings verified against the gateway 2026-09-13: it accepts
+          # none|minimal|low|medium|high|xhigh|max and REJECTS "off", so the
+          # harness level `off` maps to the wire's `none`.
+          reasoningEfforts:
+            off: none
+            minimal: minimal
+            low: low
+            medium: medium
+            high: high
+            xhigh: xhigh
+            max: max
+        - id: glm-5.3-flash
+          name: GLM-5.3-Flash
+          contextWindow: 1000000
+          maxTokens: 131072
+          # Verified 2026-09-02: this model accepted an 8x8 PNG via the OpenAI
+          # image_url content part and described its color in reasoning.
+          input: [ text, image ]
+
+# Bundled DeepSeek catalog correction. DSH ships deepseek-v4-flash as a
+# text-only catalog entry, which is what made EXISTING sessions (whose model
+# selection is already deepseek-official/deepseek-v4-flash) project every
+# attached screenshot into "[image omitted because this model accepts text
+# only; ...]" text — switching models was the only way around it.
+# The live API is in fact multimodal for that model: verified 2026-09-13 by
+# POSTing a 64x64 solid-red PNG to api.deepseek.com/v1 — deepseek-v4-flash
+# answered "Red" with 226 prompt tokens vs 37 for the text-only control.
+# A `models` list REPLACES the bundled catalog, so every model worth keeping is
+# restated here. deepseek-v4-pro stays text-only: its image probe returned an
+# inconclusive 98 prompt tokens with empty content, and over-claiming a modality
+# admits an image the provider then rejects mid-turn.
+llm-deepseek:
+  models:
+    - id: deepseek-v4-flash
+      name: DeepSeek-V4-Flash
+      contextWindow: 1000000
+      inputModalities: [ text, image ]
+    - id: deepseek-v4-flash-vision-exp
+      name: DeepSeek-V4-Flash-Vision-Exp
+      contextWindow: 1000000
+      inputModalities: [ text, image ]
+    - id: deepseek-v4-pro
+      name: DeepSeek-V4-Pro
+      contextWindow: 1000000
+      inputModalities: [ text ]
+
+# DeepSeek V4.1 Flash through OpenCode Go for newly created agents/sessions:
+# natively multimodal, so attached screenshots reach the model instead of being
+# refused by the harness's pre-attach modality check.
+agent-default-model:
+  provider: deepseek-official
+  model: deepseek-v4-flash
+  reasoningEffort: high
+agent-presets:
+  default: cordis
+permission:
+  defaultPreset: danger-full-access
