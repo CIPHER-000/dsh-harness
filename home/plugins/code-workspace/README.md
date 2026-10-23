@@ -2,7 +2,8 @@
 
 A third view tab beside **Chat** and **Trajectory**, showing the agent's real files
 as it works: file tree, tabs, syntax-highlighted source, conflict-safe editing,
-diffs, agent activity, and command/test output.
+diffs, agent activity, command/test output — and one-click creation of new
+files/folders straight from the tree header.
 
 - Host plugin: `~/.dsh/plugins/code-workspace/`
 - Browser package: `~/.dsh/profiles/node_modules/dsh-code-workspace-ui/`
@@ -48,6 +49,11 @@ is hand-written plain JS in the `window.__ModuleLoader__.load` format.
 - **Bounded.** File display (2 MiB), directory listings, tree walk, search
   (files/hits), command output (20 000 chars), diff rows and the baseline vault are
   all capped, and every cap is reported in the UI rather than silently truncated.
+- **Creation is jailed and policy-checked too.** `+ file` / `+ folder` in the tree
+  header resolve through the same path jail; a credential-shaped name is refused
+  before anything is written, an existing file is a `409` conflict (never an
+  overwrite), a missing parent is a legible `404`, and folders are created
+  recursively (`src/components` works in one step).
 
 ## Diffs without git
 
@@ -89,6 +95,11 @@ regression (`resolve` must receive the session).
 - **Execution panel**: real `pwsh` calls with running/finished state, exit codes
   and durations; agent activity showing the current verb.
 - `.env` and `.env.example` shown locked (🔒) in a real project tree.
+- **Create**: `+ file` / `+ folder` in the tree header — a file created from the UI
+  appeared in the tree and opened in a tab (empty body on disk), `browser-dir/sub`
+  was created recursively, a duplicate name showed the host's `409` message inline
+  with the input preserved, and the `*.tmpdir/…` atomic-write sibling never
+  produced a `400` (the watcher and the client both filter it).
 - The only console error was the browser logging the intentional `409`.
 
 ## Known limitations

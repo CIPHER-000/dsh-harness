@@ -8,7 +8,7 @@ The upstream CLI is the public npm package `@deepseek-ai/dsh@0.1.1-rc.2` (see [`
 
 | Path | What it is |
 |---|---|
-| `home/cordis.patch.yml` | Home-level Cordis composition patch applied to every profile: MCP servers (GitHub, Render, Netlify, browser), `browser-lease`, `credential-broker`, `agent-team` orchestration, `code-workspace` IDE tab, `voice-input`, `turn-beep` chime. Tokens are placeholders. |
+| `home/cordis.patch.yml` | Home-level Cordis composition patch applied to every profile: MCP servers (GitHub, Render, Netlify, browser), `browser-lease`, `credential-broker`, `agent-team` orchestration, `code-workspace` IDE tab (tree, editor, diffs, new file/folder), `voice-input`, `turn-beep` chime. Tokens are placeholders. |
 | `home/settings.yaml` | Model-provider tweaks: local llama.cpp endpoint, OpenCode Go compatibility fixes, DeepSeek V4-Flash vision correction, default agent model. |
 | `home/plugins/` | Host-plane plugin sources mounted by the patch: `agent-team`, `browser-lease`, `code-workspace`, `credential-broker` (with tests). |
 | `home/skills/` | User skills: `browser-testing`, `reverse-engineering`. |

@@ -304,7 +304,7 @@
       # source for the life of the process: editing the file and touching this
       # patch re-applies the row but not the code. Bump N after changing anything
       # under plugins/code-workspace/ to reload it without restarting `dsh web`.
-      name: 'file:///C:/Users/USER/.dsh/plugins/code-workspace/index.js?rev=5'
+      name: 'file:///C:/Users/USER/.dsh/plugins/code-workspace/index.js?rev=8'
       config:
         maxFileBytes: 2097152
         maxEntriesPerDirectory: 500

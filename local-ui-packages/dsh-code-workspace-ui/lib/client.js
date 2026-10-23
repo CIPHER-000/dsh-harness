@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
 .cw_panelTitle{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);font-weight:600;flex:1}
 .cw_scroll{flex:1;overflow:auto;min-height:0;--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
 .cw_searchRow{display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l2);flex:none}
+.cw_createRow{display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--dsw-alias-border-l2);flex:none;align-items:center}
 .cw_input{flex:1;min-width:0;box-sizing:border-box;padding:3px 6px;border:1px solid var(--dsw-alias-border-l2);border-radius:5px;background:var(--dsw-alias-fill-l1,rgba(255,255,255,.03));color:var(--dsw-alias-label-primary);font-size:11px;font-family:var(--dsw-font-mono,ui-monospace,monospace)}
 .cw_input:focus{outline:none;border-color:#3f7fd0}
 .cw_tree{font-family:var(--dsw-font-mono,ui-monospace,monospace);font-size:11.5px;padding:2px 0}
@@ -352,6 +353,8 @@ window.__ModuleLoader__.load({
         bottomOpen: true,
         expandedCommand: null,
         search: { query: '', mode: 'files', results: null, loading: false, error: null },
+        creation: null,
+        creationError: null,
         leftOpen: true,
         rightOpen: true,
         live: false,
@@ -646,6 +649,66 @@ window.__ModuleLoader__.load({
         }
       }
 
+      /**
+       * Start creating a file or folder from the tree header. The inline row
+       * appears above the tree; Enter creates, Escape cancels.
+       */
+      const startCreation = (kind) => {
+        store.set({
+          creation: { kind: kind === 'directory' ? 'directory' : 'file', name: '' },
+          creationError: null,
+        })
+      }
+
+      const cancelCreation = () => {
+        store.set({ creation: null, creationError: null })
+      }
+
+      /**
+       * Create one file or folder inside the workspace jail.
+       *
+       * A path may include subfolders (`src/app.py`): the host creates missing
+       * parents for a folder and refuses a file whose parent does not exist, so
+       * a typo surfaces as a message rather than a silent no-op. An existing
+       * file comes back as the same stale/conflict error the editor shows —
+       * creation never silently overwrites.
+       */
+      const createEntry = async (kind, name) => {
+        const path = String(name ?? '').trim().replaceAll('\\', '/')
+        if (path === '') {
+          store.set({ creationError: 'Type a name — a subfolder path like src/app.py is allowed.' })
+          return
+        }
+        try {
+          const created = await requestJson(api('create'), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-code-workspace': '1' },
+            body: JSON.stringify({ sessionId, path, kind }),
+          })
+          if (disposed) return
+          store.set({ creation: null, creationError: null })
+          // Leave search results so the fresh entry is visible in the tree.
+          store.update((current) => ({ search: { ...current.search, results: null } }))
+          if (kind === 'file') {
+            void loadTree(parentOf(created.path), { force: true })
+            void loadTree('', { force: true })
+            void openFile(created.path)
+          } else {
+            const folder = created.path
+            void loadTree(folder, { force: true }).then(() => {
+              store.update((current) => {
+                const tree = new Map(current.tree)
+                tree.set(folder, { ...(tree.get(folder) ?? {}), expanded: true })
+                return { tree }
+              })
+            })
+          }
+        } catch (error) {
+          if (disposed) return
+          store.set({ creationError: error.message })
+        }
+      }
+
       const toggleDirectory = (path) => {
         const entry = state.tree.get(path)
         if (entry === undefined) {
@@ -679,6 +742,11 @@ window.__ModuleLoader__.load({
             if (events.length > 200) events.splice(0, events.length - 200)
             store.set({ events })
             if (event.type === 'fs-change') {
+              // Ignore atomic-write temp siblings (`.<name>.<pid>.<uuid>.tmpdir`,
+              // and any `<name>.tmp` inside it) replayed from the event ring:
+              // they are deleted before anyone can list them, and refreshing
+              // their entry path only produces a 400.
+              if (/\.\d+\.[0-9a-f-]{8,}\.tmpdir(\/|$)/i.test(String(event.path))) return
               // Re-read the tree node that contains the change, and refresh the
               // buffer if it is open — unless the user has unsaved edits, in which
               // case flag it instead of clobbering their draft.
@@ -744,6 +812,9 @@ window.__ModuleLoader__.load({
         reload,
         save,
         search,
+        startCreation,
+        cancelCreation,
+        createEntry,
         toggleDirectory,
         findBuffer,
       }
@@ -1051,6 +1122,61 @@ window.__ModuleLoader__.load({
         ),
         root.truncated === true
           ? h('div', { className: 'cw_meta', style: { padding: 8 } }, 'Directory listing truncated.')
+          : null,
+      )
+    }
+
+    /**
+     * The inline "new file / new folder" row between the search row and the
+     * tree. Deliberately part of the explorer, not a modal: the new entry lands
+     * in the workspace and the tree refreshes under it as soon as the host
+     * answers (the watcher then keeps it live like any other change).
+     */
+    function CreateBar(props) {
+      const { store, state } = props
+      const creation = state.creation
+      if (creation === null || creation === undefined) return null
+      const isFolder = creation.kind === 'directory'
+      return h(
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { className: 'cw_createRow' },
+          h(
+            'span',
+            {
+              className: 'cw_meta',
+              style: { flex: 'none' },
+              title: isFolder ? 'New folder' : 'New file',
+            },
+            isFolder ? '📁' : '📄',
+          ),
+          h('input', {
+            className: 'cw_input',
+            autoFocus: true,
+            placeholder: isFolder ? 'folder path — e.g. src/components' : 'file path — e.g. src/app.py',
+            value: creation.name ?? '',
+            onChange: (event) =>
+              store.set({ creation: { ...creation, name: event.target.value }, creationError: null }),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') void store.createEntry(creation.kind, creation.name)
+              if (event.key === 'Escape') store.cancelCreation()
+            },
+          }),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'cw_btn cw_btnPrimary',
+              onClick: () => void store.createEntry(creation.kind, creation.name),
+            },
+            'Create',
+          ),
+          h('button', { type: 'button', className: 'cw_btn', onClick: () => store.cancelCreation() }, 'Cancel'),
+        ),
+        state.creationError !== null && state.creationError !== undefined
+          ? h('div', { className: 'cw_err' }, String(state.creationError))
           : null,
       )
     }
@@ -1749,7 +1875,10 @@ window.__ModuleLoader__.load({
                 onKeyDown: onSearchKey,
               }),
               h('button', { type: 'button', className: 'cw_btn', onClick: () => void store.search() }, 'Go'),
+              h('button', { type: 'button', className: 'cw_btn', title: 'New file', onClick: () => store.startCreation('file') }, '+ file'),
+              h('button', { type: 'button', className: 'cw_btn', title: 'New folder', onClick: () => store.startCreation('directory') }, '+ folder'),
             ),
+            h(CreateBar, { store, state }),
             state.search.results === null ? h(FileTree, { store, state }) : h(SearchPanel, { store, state }),
           ),
           h(

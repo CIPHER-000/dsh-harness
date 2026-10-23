@@ -33,9 +33,11 @@
 // what the panel is for; the harness's own credential broker never puts a secret
 // in a tool result by construction.
 
+import { mkdir } from 'node:fs/promises'
 import {
   Workspace,
   WorkspaceError,
+  secretReason,
   watchWorkspace,
 } from './files.js'
 import { BaselineVault, buildDiffReport } from './diff.js'
@@ -171,6 +173,12 @@ export function apply(ctx, config) {
       debounceMs: Number(options.watchDebounceMs),
       onChange(change) {
         try {
+          // Atomic writes publish through a short-lived sibling
+          // (`.<name>.<pid>.<uuid>.tmpdir` containing `<name>.tmp`) that is
+          // renamed or deleted before anyone can list it. Reporting anything
+          // inside that temp dir would badge a phantom "added" entry and make
+          // the panel request a path that is already gone.
+          if (/\.\d+\.[0-9a-f-]{8,}\.tmpdir(\/|$)/i.test(String(change.path))) return
           const set = changeSets.get(binding.sessionId) ?? new Map()
           const known = set.get(change.path)
           if (known === undefined) {
@@ -356,6 +364,75 @@ export function apply(ctx, config) {
   // ── HTTP routes ──────────────────────────────────────────────────────────
 
   /**
+   * Create one directory inside the session workspace.
+   *
+   * The jail and the secret-name policy are the same ones every other route
+   * uses: the path is normalised with `resolveSafe` first, and a name that would
+   * be credential-shaped is refused by name before anything is created. Missing
+   * ancestors are created recursively (`src/components` works in one go), which
+   * is what "create a folder" means for a project scaffold.
+   * @param {any} binding
+   * @param {string} relativePath
+   * @returns {Promise<{ path: string }>}
+   */
+  async function createDirectory(binding, relativePath) {
+    const relative = binding.workspace.resolveSafe(relativePath)
+    if (relative === '') throw new WorkspaceError('invalid-path', 'a folder name is required')
+    const blocked = secretReason(relative)
+    if (blocked !== null) {
+      throw new WorkspaceError('secret-file', `refusing to create ${relative}: ${blocked}`)
+    }
+    const existing = await binding.workspace.statOf(relative)
+    if (existing.exists === true) {
+      throw new WorkspaceError('conflict', `"${relative}" already exists`)
+    }
+    const absolute = binding.workspace.absoluteOf(relative)
+    try {
+      await mkdir(absolute, { recursive: true })
+    } catch (error) {
+      throw new WorkspaceError(
+        'write-failed',
+        `cannot create folder "${relative}": ${error?.message ?? String(error)}`,
+      )
+    }
+    return { path: relative }
+  }
+
+  /**
+   * Create one empty file inside the session workspace.
+   *
+   * Creation writes through `workspace.write` for the same two guarantees the
+   * editor has: the path is jailed and the name policy is applied, and an
+   * existing file refuses the write with the ordinary stale/conflict error
+   * instead of silently overwriting it. A missing parent is reported as such
+   * rather than letting ENOENT surface as an opaque failure.
+   * @param {any} binding
+   * @param {string} relativePath
+   * @returns {Promise<{ path: string }>}
+   */
+  async function createFile(binding, relativePath) {
+    const relative = binding.workspace.resolveSafe(relativePath)
+    if (relative === '') throw new WorkspaceError('invalid-path', 'a file name is required')
+    const blocked = secretReason(relative)
+    if (blocked !== null) {
+      throw new WorkspaceError('secret-file', `refusing to create ${relative}: ${blocked}`)
+    }
+    const slash = relative.lastIndexOf('/')
+    const parentRelative = slash === -1 ? '' : relative.slice(0, slash)
+    const parent = await binding.workspace.statOf(parentRelative)
+    if (parent.exists !== true || parent.type !== 'directory') {
+      throw new WorkspaceError(
+        'not-found',
+        `cannot create "${relative}": the folder "${parentRelative || '.'}" does not exist`,
+      )
+    }
+    // `write` refuses an existing path when no version is presented, so creation
+    // can never clobber a file the agent or the user already has.
+    await binding.workspace.write(relative, '', null)
+    return { path: relative }
+  }
+
+  /**
    * Register every route on whichever context owns `webServer`.
    * @param {any} host
    */
@@ -495,6 +572,38 @@ export function apply(ctx, config) {
             // Ignore: the body below is the useful part.
           }
         }
+        sendError(res, error)
+      }
+    })
+
+    route('/api/code-workspace/create', async (req, res) => {
+      try {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: 'POST only' })
+          return
+        }
+        if (req.headers['x-code-workspace'] === undefined) {
+          sendJson(res, 403, { error: 'missing x-code-workspace header' })
+          return
+        }
+        const body = await readJsonBody(req)
+        const sessionId = sessionOf(body?.sessionId)
+        const binding = bindingFor(sessionId)
+        const kind = String(body?.kind ?? '')
+        const target = String(body?.path ?? '')
+        if (kind !== 'file' && kind !== 'directory') {
+          throw new WorkspaceError('invalid-body', 'kind must be "file" or "directory"')
+        }
+        const created = kind === 'directory'
+          ? await createDirectory(binding, target)
+          : await createFile(binding, target)
+        const set = changeSets.get(sessionId) ?? new Map()
+        changeSets.set(sessionId, set)
+        set.set(created.path, { status: 'added', at: Date.now(), human: true })
+        binding.knownPaths.add(created.path)
+        emit(sessionId, { type: 'file-saved', path: created.path, kind })
+        sendJson(res, 200, { path: created.path, kind, created: true })
+      } catch (error) {
         sendError(res, error)
       }
     })
