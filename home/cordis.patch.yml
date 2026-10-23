@@ -1,4 +1,4 @@
-# Home-level user patch layer â€” applies to every dsh profile (web GUI and
+# Home-level user patch layer — applies to every dsh profile (web GUI and
 # headless), on top of every bundle layer. HMR watches this file and
 # hot-applies changes without a restart.
 #
@@ -8,7 +8,7 @@
 # Credentials live inline below (plaintext, this file is local-only). To rotate
 # a key, replace it here; HMR reconnects within seconds.
 - insert:
-    # Official GitHub MCP server â€” remote, Streamable HTTP, PAT auth.
+    # Official GitHub MCP server — remote, Streamable HTTP, PAT auth.
     # Verified 2026-09-02: handshake + tools/list OK (44 tools).
     - id: mcp-github
       name: '@deepseek-ai/dsh-mcp-client'
@@ -19,7 +19,7 @@
         headers:
           Authorization: 'Bearer YOUR_GITHUB_MCP_PAT'
 
-    # Official Render MCP server â€” remote, bridged through mcp-remote (stdio)
+    # Official Render MCP server — remote, bridged through mcp-remote (stdio)
     # because Render's server does not answer tools/list under the MCP SDK's
     # current protocol negotiation when contacted directly.
     # Verified 2026-09-02: handshake + tools/list OK via this bridge (22 tools).
@@ -35,7 +35,7 @@
           - 'Authorization: Bearer YOUR_RENDER_MCP_TOKEN'
         toolCallTimeoutMs: 120000
 
-    # Official Netlify MCP server â€” local stdio with a Personal Access Token
+    # Official Netlify MCP server — local stdio with a Personal Access Token
     # (Netlify's remote server is browser-OAuth only, which the harness cannot
     # perform non-interactively).
     # Verified 2026-09-02: handshake + tools/list OK (9 tools).
@@ -49,14 +49,14 @@
         env:
           NETLIFY_PERSONAL_ACCESS_TOKEN: 'YOUR_NETLIFY_PAT'
 
-    # â”€â”€ Browser use â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Browser use ─────────────────────────────────────────────────────────
     # An agent-drivable REAL Chrome window, so the agent can test its own web
     # work (navigate, click, type, read the DOM, check the console) instead of
     # asking the user to look and report back.
     #
     # Headed, deliberately: the window appears on the desktop so you can watch
     # the run. `browser_close` removes it and the next browser tool call
-    # relaunches it â€” that open/close pair is the window toggle.
+    # relaunches it — that open/close pair is the window toggle.
     #
     # Tools reach the model as `mcp__browser__<tool>` (25 of them): navigate,
     # snapshot (accessibility tree carrying element refs), click, type,
@@ -87,7 +87,7 @@
           - '10000'
         toolCallTimeoutMs: 120000
 
-    # â”€â”€ Browser lease â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Browser lease ───────────────────────────────────────────────────────
     # Serializes the one shared browser across sessions so two threads cannot
     # interleave their calls and corrupt each other's page state.
     #
@@ -112,7 +112,7 @@
         waitTimeoutMs: 120000
         safetyTtlMs: 600000
 
-# â”€â”€ Credential brokering + OAuth device flow â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Credential brokering + OAuth device flow ────────────────────────────────
 # A second top-level insert, kept separate from the MCP/browser block above so
 # neither layer's indentation can drift into the other.
 #
@@ -140,7 +140,7 @@
 #   credential_exec     run one command with the value injected, output scrubbed
 #
 # Where a value lives: the harness credential store, as an opaque `grant` record
-# under `credential-broker/<provider>-<holder>` â€” the one place the harness
+# under `credential-broker/<provider>-<holder>` — the one place the harness
 # already keeps secrets, with cross-process locking and 0600/0700 atomic writes.
 # Its own README is explicit that this is NOT a boundary against the agent's own
 # same-UID processes, and this plugin does not pretend otherwise. What brokering
@@ -153,7 +153,7 @@
 # requested it, so a subagent, a fork, or a resumed session inherits nothing and
 # must ask for its own. `lifetime: durable` keeps the TOKEN so a later session
 # reuses it after its own approval instead of repeating the provider's browser
-# step â€” it never mounts on its own.
+# step — it never mounts on its own.
 #
 # HOST plane (like `browser-lease`), because `credentials`, `approval`, `jobs`,
 # `shell` and the `tools` registry are all host services and an agent-preset
@@ -165,8 +165,8 @@
 #   C:\Users\USER\.dsh\plugins\credential-broker\
 # Optional extra: mounting '@deepseek-ai/dsh-authorization' as its own row
 # additionally exposes an "Authorize with a one-time code" button per device
-# provider at a configuration surface. The device flow itself does NOT need it â€”
-# the broker owns the mechanics â€” so it is left out deliberately rather than
+# provider at a configuration surface. The device flow itself does NOT need it —
+# the broker owns the mechanics — so it is left out deliberately rather than
 # activating another package as a side effect of this row.
 - insert:
     - id: credential-broker
@@ -184,7 +184,7 @@
         # caller's abort signal to the executor as well.
         execTimeoutMs: 120000
 
-# â”€â”€ Agent Team: Manager/Worker orchestration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Agent Team: Manager/Worker orchestration ─────────────────────────────────
 # THE MAIN CHAT IS THE BOSS AGENT. This row adds no chat, no second interface and
 # no background manager: it registers tools into the tool registry's GLOBAL
 # layer, so every agent that has them composed IS the Boss for its own session,
@@ -247,7 +247,7 @@
 
     # The orchestration panel. A `dsh.client` dual-face package installed into the
     # profile's node_modules, because `dsh-client-modules` discovers a browser
-    # bundle by resolving a PACKAGE NAME from the loader entry â€” a `file://` row
+    # bundle by resolving a PACKAGE NAME from the loader entry — a `file://` row
     # cannot declare one. Its node half is an empty apply; the browser half is a
     # hand-written module in the loader's `window.__ModuleLoader__.load` format, so
     # it needs no bundler.
@@ -260,7 +260,7 @@
     # primary surface and this is an optional inspector, exactly as asked.
     #
     # Everything it shows comes from GET /api/agent-team/state and the
-    # /api/agent-team/events stream â€” i.e. from persisted engine state, never from
+    # /api/agent-team/events stream — i.e. from persisted engine state, never from
     # the transcript and never estimated.
     #
     # Controls on the panel: cancel one running task, stop the orchestration,
@@ -271,14 +271,14 @@
     - id: agent-team-dashboard
       name: 'dsh-agent-team-dashboard'
 
-# â”€â”€ Code workspace: a live IDE surface inside the dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# Adds a THIRD view tab beside Chat and Trajectory â€” the `conversation.view` slot
+# ── Code workspace: a live IDE surface inside the dashboard ─────────────────
+# Adds a THIRD view tab beside Chat and Trajectory — the `conversation.view` slot
 # is an additive list with `replaceRisk: none`, so a fresh id adds a tab rather
 # than replacing one. Nothing about the chat changes; switching back is the same
 # control that switched away.
 #
 # HOST plane, like the rows above: `fs`, `agents` and `webServer` are host
-# services. It starts NO second server â€” every route lives on the existing one
+# services. It starts NO second server — every route lives on the existing one
 # under /api/code-workspace/*, and every byte it serves comes through `ctx.fs`,
 # so the sandbox policy and the observation policy still apply.
 #
@@ -286,13 +286,13 @@
 #   C:\Users\USER\.dsh\plugins\code-workspace\
 #
 # What is genuinely new (nothing else existed):
-#   * a workspace JAIL â€” a browser-supplied path cannot leave the session cwd,
-#     and credential-shaped files (.env*, *.pem, id_rsa, â€¦) are refused by name
+#   * a workspace JAIL — a browser-supplied path cannot leave the session cwd,
+#     and credential-shaped files (.env*, *.pem, id_rsa, …) are refused by name
 #     before they are ever read;
-#   * VERSION-GUARDED SAVES â€” a read returns a version token, a save must present
+#   * VERSION-GUARDED SAVES — a read returns a version token, a save must present
 #     it, and a mismatch is a 409 that offers the human two real choices instead
 #     of silently overwriting the agent (or the agent silently overwriting them);
-#   * a FIRST-SIGHT BASELINE VAULT â€” there is no git in this workspace, so the
+#   * a FIRST-SIGHT BASELINE VAULT — there is no git in this workspace, so the
 #     original content is captured either when the browser first reads a file or
 #     immediately BEFORE an agent tool changes it, which is what makes the diff
 #     mean "changes in this task";
@@ -320,20 +320,20 @@
 
     # The browser half. A `dsh.client` twin package installed into the profile's
     # node_modules, because `dsh-client-modules` discovers a bundle by resolving a
-    # PACKAGE NAME â€” a file:// row cannot declare a browser entry. Its node half is
+    # PACKAGE NAME — a file:// row cannot declare a browser entry. Its node half is
     # an empty apply; the browser half is a hand-written module in the loader's
     # window.__ModuleLoader__.load format, so no bundler is involved.
     - id: code-workspace-ui
       name: 'dsh-code-workspace-ui'
 
-# â”€â”€ Voice input: dictate into the composer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Voice input: dictate into the composer ──────────────────────────────────
 # One small microphone control at the left end of the composer tool row
-# (`conversation.input.left` â€” an additive list slot, `replaceRisk: none`), so it
+# (`conversation.input.left` — an additive list slot, `replaceRisk: none`), so it
 # sits beside the access-mode and attach chrome and replaces nothing.
 #
 # Browser-only. There is deliberately no host row work and no server route: speech
 # recognition is the Web Speech API, so it needs no dependency, no API key and no
-# credential â€” which is the point, since this harness does not hand secrets to the
+# credential — which is the point, since this harness does not hand secrets to the
 # frontend. In Chrome that API is backed by Google's speech service, so dictation
 # requires a network connection and the audio is processed remotely; the control's
 # tooltip says so rather than implying on-device recognition.
@@ -344,7 +344,7 @@
 # cannot corrupt an in-flight submission, and it appends to the LIVE draft so
 # typing during dictation is preserved.
 #
-# Degradation: no SpeechRecognition â†’ no control at all (a dead microphone is worse
+# Degradation: no SpeechRecognition → no control at all (a dead microphone is worse
 # than an absent one). Refused permission, no device, or an unreachable service each
 # produce a specific message and stop; it never pretends to be listening.
 - insert:
