@@ -8,9 +8,9 @@ The upstream CLI is the public npm package `@deepseek-ai/dsh@0.1.1-rc.2` (see [`
 
 | Path | What it is |
 |---|---|
-| `home/cordis.patch.yml` | Home-level Cordis composition patch applied to every profile: MCP servers (GitHub, Render, Netlify, browser), `browser-lease`, `credential-broker`, `agent-team` orchestration, `code-workspace` IDE tab (tree, editor, diffs, new file/folder), `voice-input`, `turn-beep` chime. Tokens are placeholders. |
+| `home/cordis.patch.yml` | Home-level Cordis composition patch applied to every profile: MCP servers (GitHub, Render, Netlify, browser), `browser-lease`, `browser-file-picker` (native attach dialog), `credential-broker`, `agent-team` orchestration, `code-workspace` IDE tab (tree, editor, diffs, new file/folder), `voice-input`, `turn-beep` chime. Tokens are placeholders. |
 | `home/settings.yaml` | Model-provider tweaks: local llama.cpp endpoint, OpenCode Go compatibility fixes, DeepSeek V4-Flash vision correction, default agent model. |
-| `home/plugins/` | Host-plane plugin sources mounted by the patch: `agent-team`, `browser-lease`, `code-workspace`, `credential-broker` (with tests). |
+| `home/plugins/` | Host-plane plugin sources mounted by the patch: `agent-team`, `browser-lease`, `browser-file-picker`, `code-workspace`, `credential-broker` (with tests). |
 | `home/skills/` | User skills: `browser-testing`, `reverse-engineering`. |
 | `home/profiles/{web,headless}/` | Profile manifests (`package.json`, `cordis.yml`, `cordis.patch.yml`, lockfiles). |
 | `local-ui-packages/` | The four hand-written browser bundles installed into the profile's `node_modules`: `dsh-agent-team-dashboard`, `dsh-code-workspace-ui`, `dsh-voice-input-ui`, `dsh-turn-beep-ui`. They exist nowhere else. |

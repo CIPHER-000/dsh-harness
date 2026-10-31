@@ -1,0 +1,12 @@
+{
+  "name": "dsh-browser-file-picker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Native file-picker bridge for the shared agent browser: when Playwright-MCP has intercepted a page's file chooser, pick_file_from_pc shows the real Windows Open dialog on the user's desktop so they can attach a picture/document, then the agent completes it with browser_file_upload.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "license": "MIT"
+}

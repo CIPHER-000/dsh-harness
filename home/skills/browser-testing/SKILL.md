@@ -89,6 +89,26 @@ screenshot while throwing errors and 404ing its API calls.
 - `browser_tabs` lists, opens, selects, and closes tabs/windows (`list`, `new`,
   `select`, `close`) — use it for multi-window flows.
 
+## File inputs and uploads
+
+Playwright-MCP **intercepts every `<input type=file>` chooser** on its tabs (it
+subscribes to the page's `filechooser` event and stores the chooser as a modal
+state cleared only by `browser_file_upload`). The native OS dialog never appears:
+a human click on an attach control shows nothing, and the pending chooser must be
+completed by a tool call. Two working paths:
+
+- **Agent-driven:** `browser_click` the attach control (the intercepted chooser is
+  now open) → `browser_file_upload` with absolute local paths (`paths` omitted
+  cancels the pending chooser).
+- **User picks visually:** `browser_click` the attach control → call
+  `pick_file_from_pc` (a native Windows Open dialog appears on the user's
+  desktop) → `browser_file_upload` with the returned path(s). This is the bridge
+  the `browser-file-picker` host plugin adds; use it whenever the user wants to
+  choose a picture/document themselves.
+
+Never claim a manual field click "attached" anything — without an upload call the
+chooser stays pending.
+
 ## Pitfalls
 
 - **Do not navigate to huge `data:` URLs.** Every later result echoes the page URL,

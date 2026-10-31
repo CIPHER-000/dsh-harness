@@ -112,6 +112,31 @@
         waitTimeoutMs: 120000
         safetyTtlMs: 600000
 
+# ── Native file picker for the agent browser ────────────────────────────────
+# Playwright-MCP intercepts every <input type=file> chooser on its tabs (its Tab
+# subscribes to the page's `filechooser` event and stores the chooser as a modal
+# state cleared only by `browser_file_upload`). The native Windows Open dialog is
+# therefore suppressed: a HUMAN click on an attach control inside the agent's
+# browser window does nothing, and the only way to complete the chooser is a
+# browser_file_upload call with absolute paths.
+#
+# This row restores a real picker path for humans: `pick_file_from_pc` opens the
+# OS Open dialog on YOUR desktop (System.Windows.Forms through a short-lived
+# `powershell -STA` child; `pwsh` is used automatically when it is installed),
+# reports the absolute path(s) you picked, and the agent then completes the
+# intercepted browser chooser with the untouched `browser_file_upload` tool.
+#
+# HOST plane: `tools` is a host service and the row registers into the tool
+# registry's global layer, so every agent sees the tool. It publishes no service.
+- insert:
+    - id: browser-file-picker
+      name: 'file:///C:/Users/USER/.dsh/plugins/browser-file-picker/index.js?rev=1'
+      config:
+        # How long an unanswered dialog may block the tool before it fails with a
+        # clear message instead of hanging the turn. The tool itself has no
+        # effect on the browser; it only returns what the user selected.
+        pickerTimeoutMs: 300000
+
 # ── Credential brokering + OAuth device flow ────────────────────────────────
 # A second top-level insert, kept separate from the MCP/browser block above so
 # neither layer's indentation can drift into the other.
